@@ -35,14 +35,63 @@
         }
         .vehicle-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .vehicle-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .vehicle-grid {
+                grid-template-columns: 1fr;
+            }
         }
         .vehicle-card {
             background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .vehicle-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+        .vehicle-image {
+            width: 100%;
+            height: 200px;  /* Fixed height */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            overflow: hidden;
+        }
+        .vehicle-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .vehicle-info-bottom {
             padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .vehicle-info-bottom h3 {
+            margin: 0 0 8px 0;
+            color: #2c3e50;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        .vehicle-info-bottom p {
+            margin: 5px 0 12px 0;
+            color: #7f8c8d;
+            font-size: 15px;
         }
         .vehicle-card h3 {
             margin-top: 0;
@@ -98,17 +147,19 @@
         {% if vehicles %}
             <div class="vehicle-grid">
                 {% for vehicle in vehicles %}
-                <div class="vehicle-card">
-                    <h3>{{ vehicle.plate_number }}</h3>
-                    <p><strong>Type:</strong> {{ vehicle.vehicle_type }}</p>
-                    <p><strong>Brand:</strong> {{ vehicle.brand }} {{ vehicle.model }}</p>
-                    <p><strong>Year:</strong> {{ vehicle.year }}</p>
-                    <p><strong>Capacity:</strong> {{ vehicle.capacity }} persons</p>
-                    <p><strong>Mileage:</strong> {{ vehicle.mileage }} km</p>
-                    <span class="status-badge status-available">{{ vehicle.get_status_display }}</span>
-                    {% if user.is_authenticated %}
-                        <br><a href="{% url 'request_vehicle' vehicle.id %}" class="btn">Request This Vehicle</a>
-                    {% endif %}
+                <div class="vehicle-card" onclick="window.location.href='{% url 'vehicle_detail' vehicle.id %}'">
+                    <div class="vehicle-image">
+                        {% if vehicle.image %}
+                            <img src="{{ vehicle.image.url }}" alt="{{ vehicle.plate_number }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            🚗
+                        {% endif %}
+                    </div>
+                    <div class="vehicle-info-bottom">
+                        <h3>{{ vehicle.plate_number }}</h3>
+                        <p>{{ vehicle.brand }} {{ vehicle.model }}</p>
+                        <span class="status-badge status-available">{{ vehicle.get_status_display }}</span>
+                    </div>
                 </div>
                 {% endfor %}
             </div>

@@ -53,3 +53,29 @@ def request_vehicle(request, vehicle_id):
         'vehicle': vehicle
     }
     return render(request, 'core/request_form.html', context)
+
+
+def vehicle_detail(request, vehicle_id):
+    """Show vehicle details and booking calendar"""
+    vehicle = get_object_or_404(Vehicle, id=vehicle_id)
+    
+    # Get all APPROVED requests for this vehicle
+    approved_requests = BorrowingRequest.objects.filter(
+        vehicle=vehicle,
+        status='approved'
+    ).order_by('date_needed')
+    
+    # Create list of booked date ranges
+    booked_dates = []
+    for req in approved_requests:
+        booked_dates.append({
+            'start': req.date_needed,
+            'end': req.expected_return_date,
+            'requester': req.requester.username
+        })
+    
+    context = {
+        'vehicle': vehicle,
+        'booked_dates': booked_dates
+    }
+    return render(request, 'core/vehicle_detail.html', context)

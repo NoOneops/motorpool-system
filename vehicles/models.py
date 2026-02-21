@@ -16,6 +16,7 @@ class Vehicle(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
     mileage = models.IntegerField(default=0)
     last_maintenance = models.DateField(null=True, blank=True)
+    image = models.ImageField(upload_to='vehicle_images/', null=True, blank=True)
     
     def __str__(self):
         return f"{self.plate_number} - {self.brand} {self.model}"
