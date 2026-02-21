@@ -1,0 +1,55 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from vehicles.models import Vehicle
+from borrowing.models import BorrowingRequest
+
+def homepage(request):
+    """Homepage - shows available vehicles"""
+    available_vehicles = Vehicle.objects.filter(status='available')
+    context = {
+        'vehicles': available_vehicles
+    }
+    return render(request, 'core/homepage.html', context)
+
+@login_required
+def my_requests(request):
+    """User's personal request history"""
+    user_requests = BorrowingRequest.objects.filter(requester=request.user)
+    context = {
+        'requests': user_requests
+    }
+    return render(request, 'core/my_requests.html', context)
+
+@login_required
+def request_vehicle(request, vehicle_id):
+    """Submit a borrowing request for a specific vehicle"""
+    vehicle = get_object_or_404(Vehicle, id=vehicle_id)
+    
+    if request.method == 'POST':
+        # Get form data
+        purpose = request.POST.get('purpose')
+        date_needed = request.POST.get('date_needed')
+        time_needed = request.POST.get('time_needed')
+        expected_return_date = request.POST.get('expected_return_date')
+        expected_return_time = request.POST.get('expected_return_time')
+        
+        # Create the request
+        BorrowingRequest.objects.create(
+            requester=request.user,
+            vehicle=vehicle,
+            purpose=purpose,
+            date_needed=date_needed,
+            time_needed=time_needed,
+            expected_return_date=expected_return_date,
+            expected_return_time=expected_return_time,
+            status='pending'
+        )
+        
+        messages.success(request, f'Request for {vehicle.plate_number} submitted successfully!')
+        return redirect('my_requests')
+    
+    context = {
+        'vehicle': vehicle
+    }
+    return render(request, 'core/request_form.html', context)

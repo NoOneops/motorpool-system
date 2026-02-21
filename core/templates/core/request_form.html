@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Request Vehicle - DEBESMSCAT Motorpool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .nav {
+            background-color: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .form-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .vehicle-info {
+            background-color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn-secondary {
+            background-color: #95a5a6;
+            margin-left: 10px;
+        }
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DEBESMSCAT Motorpool Management System</h1>
+        <p>Vehicle Borrowing Request</p>
+    </div>
+    
+    <div class="container">
+        <div class="nav">
+            <a href="/">Home</a>
+            <a href="/my-requests/">My Requests</a>
+            <a href="/admin/">Admin Panel</a>
+            <span style="float: right;">Welcome, {{ user.username }}! | <a href="/admin/logout/">Logout</a></span>
+        </div>
+
+        <div class="form-container">
+            <h2>Request Vehicle</h2>
+            
+            <div class="vehicle-info">
+                <h3>{{ vehicle.plate_number }} - {{ vehicle.brand }} {{ vehicle.model }}</h3>
+                <p><strong>Type:</strong> {{ vehicle.vehicle_type }} | <strong>Capacity:</strong> {{ vehicle.capacity }} persons</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="purpose">Purpose of Use *</label>
+                    <textarea name="purpose" id="purpose" required placeholder="Please describe the purpose of borrowing this vehicle..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date_needed">Date Needed *</label>
+                        <input type="date" name="date_needed" id="date_needed" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="time_needed">Time Needed *</label>
+                        <input type="time" name="time_needed" id="time_needed" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="expected_return_date">Expected Return Date *</label>
+                        <input type="date" name="expected_return_date" id="expected_return_date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expected_return_time">Expected Return Time *</label>
+                        <input type="time" name="expected_return_time" id="expected_return_time" required>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn">Submit Request</button>
+                    <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-block;">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

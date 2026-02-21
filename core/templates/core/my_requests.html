@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Requests - DEBESMSCAT Motorpool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .nav {
+            background-color: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            background-color: white;
+            border-collapse: collapse;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-pending {
+            background-color: #f39c12;
+            color: white;
+        }
+        .status-approved {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .status-rejected {
+            background-color: #e74c3c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DEBESMSCAT Motorpool Management System</h1>
+        <p>My Borrowing Requests</p>
+    </div>
+    
+    <div class="container">
+        <div class="nav">
+            <a href="/">Home</a>
+            <a href="/my-requests/">My Requests</a>
+            <a href="/admin/">Admin Panel</a>
+            <span style="float: right;">Welcome, {{ user.username }}! | <a href="/admin/logout/">Logout</a></span>
+        </div>
+
+        <h2>My Request History</h2>
+        
+        {% if requests %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Vehicle</th>
+                        <th>Purpose</th>
+                        <th>Date Needed</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for request in requests %}
+                    <tr>
+                        <td>{{ request.vehicle.plate_number }}</td>
+                        <td>{{ request.purpose|truncatewords:10 }}</td>
+                        <td>{{ request.date_needed }}</td>
+                        <td>{{ request.time_needed }}</td>
+                        <td>
+                            <span class="status-badge status-{{ request.status }}">
+                                {{ request.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ request.created_at|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You haven't made any borrowing requests yet.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DEBESMSCAT Motorpool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .nav {
+            background-color: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .vehicle-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .vehicle-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .vehicle-card h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-available {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DEBESMSCAT Motorpool Management System</h1>
+        <p>Vehicle Availability & Borrowing</p>
+    </div>
+    
+    <div class="container">
+        <div class="nav">
+            <a href="/">Home</a>
+            {% if user.is_authenticated %}
+                <a href="/my-requests/">My Requests</a>
+                <a href="/admin/">Admin Panel</a>
+                <span style="float: right;">Welcome, {{ user.username }}! | <a href="/admin/logout/">Logout</a></span>
+            {% else %}
+                <a href="/admin/login/">Login</a>
+            {% endif %}
+        </div>
+
+        <h2>Available Vehicles</h2>
+        
+        {% if vehicles %}
+            <div class="vehicle-grid">
+                {% for vehicle in vehicles %}
+                <div class="vehicle-card">
+                    <h3>{{ vehicle.plate_number }}</h3>
+                    <p><strong>Type:</strong> {{ vehicle.vehicle_type }}</p>
+                    <p><strong>Brand:</strong> {{ vehicle.brand }} {{ vehicle.model }}</p>
+                    <p><strong>Year:</strong> {{ vehicle.year }}</p>
+                    <p><strong>Capacity:</strong> {{ vehicle.capacity }} persons</p>
+                    <p><strong>Mileage:</strong> {{ vehicle.mileage }} km</p>
+                    <span class="status-badge status-available">{{ vehicle.get_status_display }}</span>
+                    {% if user.is_authenticated %}
+                        <br><a href="{% url 'request_vehicle' vehicle.id %}" class="btn">Request This Vehicle</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No vehicles currently available.</p>
+        {% endif %}
+    </div>
+</body>
+</html>
