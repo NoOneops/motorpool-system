@@ -110,6 +110,13 @@
 
         <div class="form-container">
             <h2>Request Vehicle</h2>
+                {% if messages %}
+                    {% for message in messages %}
+                        <div style="padding: 15px; margin-bottom: 20px; border-radius: 5px; {% if message.tags == 'error' %}background-color: #ffe6e6; border-left: 4px solid #e74c3c; color: #c0392b;{% else %}background-color: #d5f4e6; border-left: 4px solid #2ecc71; color: #27ae60;{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
             
             <div class="vehicle-info">
                 <h3>{{ vehicle.plate_number }} - {{ vehicle.brand }} {{ vehicle.model }}</h3>

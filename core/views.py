@@ -34,7 +34,31 @@ def request_vehicle(request, vehicle_id):
         expected_return_date = request.POST.get('expected_return_date')
         expected_return_time = request.POST.get('expected_return_time')
         
-        # Create the request
+        # Convert string dates to date objects for comparison
+        from datetime import datetime
+        start_date = datetime.strptime(date_needed, '%Y-%m-%d').date()
+        end_date = datetime.strptime(expected_return_date, '%Y-%m-%d').date()
+        
+        # Check for overlapping approved requests
+        overlapping = BorrowingRequest.objects.filter(
+            vehicle=vehicle,
+            status='approved'
+        ).filter(
+            date_needed__lte=end_date,
+            expected_return_date__gte=start_date
+        )
+        
+        if overlapping.exists():
+            # Get the conflicting dates
+            conflict = overlapping.first()
+            messages.error(
+                request, 
+                f'This vehicle is already booked from {conflict.date_needed} to {conflict.expected_return_date}. Please choose different dates.'
+            )
+            context = {'vehicle': vehicle}
+            return render(request, 'core/request_form.html', context)
+        
+        # No overlap - create the request
         BorrowingRequest.objects.create(
             requester=request.user,
             vehicle=vehicle,
@@ -74,8 +98,13 @@ def vehicle_detail(request, vehicle_id):
             'requester': req.requester.username
         })
     
+    # Get maintenance history
+    from maintenance.models import MaintenanceRecord
+    maintenance_records = MaintenanceRecord.objects.filter(vehicle=vehicle)[:5]  # Last 5 records
+    
     context = {
         'vehicle': vehicle,
-        'booked_dates': booked_dates
+        'booked_dates': booked_dates,
+        'maintenance_records': maintenance_records,
     }
     return render(request, 'core/vehicle_detail.html', context)

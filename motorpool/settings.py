@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'vehicles',
     'borrowing',
     'core',
+    'maintenance',
 ]
 
 MIDDLEWARE = [

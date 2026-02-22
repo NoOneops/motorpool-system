@@ -209,6 +209,38 @@
                         </div>
                     {% endif %}
                 </div>
+                </div>
+        </div>
+        
+        <!-- Maintenance History Section -->
+        <div style="background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-top: 20px;">
+            <h3 style="margin-top: 0; color: #2c3e50;">🔧 Recent Maintenance History</h3>
+            
+            {% if maintenance_records %}
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #ecf0f1;">
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Type</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Date</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Mileage</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in maintenance_records %}
+                        <tr>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ record.get_maintenance_type_display }}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ record.date_performed|date:"M d, Y" }}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ record.mileage_at_service }} km</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">₱{{ record.cost|default:"N/A" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p style="color: #7f8c8d;">No maintenance records yet for this vehicle.</p>
+            {% endif %}
+        </div>
             </div>
         </div>
     </div>
