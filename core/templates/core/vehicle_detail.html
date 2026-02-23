@@ -240,6 +240,24 @@
             {% else %}
                 <p style="color: #7f8c8d;">No maintenance records yet for this vehicle.</p>
             {% endif %}
+            
+            <!-- Next Scheduled Service -->
+            {% if maintenance_records %}
+                {% with latest=maintenance_records.0 %}
+                    {% if latest.next_service_date or latest.next_service_mileage %}
+                    <div style="margin-top: 20px; padding: 15px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 3px;">
+                        <strong style="color: #856404;">⚠️ Next Service Due:</strong><br>
+                        {% if latest.next_service_date %}
+                            <span style="color: #856404;">Date: {{ latest.next_service_date|date:"M d, Y" }}</span><br>
+                        {% endif %}
+                        {% if latest.next_service_mileage %}
+                            <span style="color: #856404;">Mileage: {{ latest.next_service_mileage }} km (Current: {{ vehicle.mileage }} km)</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
+        </div>
         </div>
             </div>
         </div>

@@ -6,9 +6,40 @@ from borrowing.models import BorrowingRequest
 
 def homepage(request):
     """Homepage - shows available vehicles"""
+    from maintenance.models import MaintenanceRecord
+    from datetime import date, timedelta
+    
     available_vehicles = Vehicle.objects.filter(status='available')
+    
+    # Check for maintenance due
+    vehicles_with_alerts = []
+    for vehicle in available_vehicles:
+        alert = None
+        latest_maintenance = MaintenanceRecord.objects.filter(vehicle=vehicle).first()
+        
+        if latest_maintenance:
+            # Check if mileage-based maintenance is due
+            if latest_maintenance.next_service_mileage:
+                if vehicle.mileage >= latest_maintenance.next_service_mileage:
+                    alert = "Maintenance overdue!"
+                elif vehicle.mileage >= latest_maintenance.next_service_mileage - 500:
+                    alert = "Maintenance due soon"
+            
+            # Check if date-based maintenance is due
+            if latest_maintenance.next_service_date:
+                days_until = (latest_maintenance.next_service_date - date.today()).days
+                if days_until <= 0:
+                    alert = "Maintenance overdue!"
+                elif days_until <= 7:
+                    alert = "Maintenance due soon"
+        
+        vehicles_with_alerts.append({
+            'vehicle': vehicle,
+            'alert': alert
+        })
+    
     context = {
-        'vehicles': available_vehicles
+        'vehicles_with_alerts': vehicles_with_alerts
     }
     return render(request, 'core/homepage.html', context)
 
