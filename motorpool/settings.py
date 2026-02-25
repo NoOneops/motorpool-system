@@ -41,8 +41,8 @@ INSTALLED_APPS = [
     'borrowing',
     'core',
     'maintenance',
+    'driver_logs',
 ]
-
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

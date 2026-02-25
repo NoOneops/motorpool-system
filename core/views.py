@@ -131,11 +131,16 @@ def vehicle_detail(request, vehicle_id):
     
     # Get maintenance history
     from maintenance.models import MaintenanceRecord
-    maintenance_records = MaintenanceRecord.objects.filter(vehicle=vehicle)[:5]  # Last 5 records
+    maintenance_records = MaintenanceRecord.objects.filter(vehicle=vehicle)[:5]
+    
+    # Get driver logs
+    from driver_logs.models import DriverLog
+    driver_logs = DriverLog.objects.filter(vehicle=vehicle)[:10]  # Last 10 trips
     
     context = {
         'vehicle': vehicle,
         'booked_dates': booked_dates,
         'maintenance_records': maintenance_records,
+        'driver_logs': driver_logs,
     }
     return render(request, 'core/vehicle_detail.html', context)

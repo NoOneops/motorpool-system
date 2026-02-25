@@ -260,6 +260,49 @@
         </div>
         </div>
             </div>
+        
+        <!-- Driver Logs Section -->
+        <div style="background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-top: 20px;">
+            <h3 style="margin-top: 0; color: #2c3e50;">👤 Recent Driver Logs</h3>
+            
+            {% if driver_logs %}
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #ecf0f1;">
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Driver</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Date</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Destination</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Distance</th>
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #bdc3c7;">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in driver_logs %}
+                        <tr>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ log.driver.username }}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ log.date_used|date:"M d, Y" }}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ log.destination }}</td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">
+                                {% if log.trip_distance %}
+                                    {{ log.trip_distance }} km
+                                {% else %}
+                                    <span style="color: #f39c12;">In progress</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">
+                                {% if log.time_in %}
+                                    <span style="color: #2ecc71;">✓ Completed</span>
+                                {% else %}
+                                    <span style="color: #e74c3c;">⚠ Ongoing</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p style="color: #7f8c8d;">No driver logs yet for this vehicle.</p>
+            {% endif %}
         </div>
     </div>
 </body>
