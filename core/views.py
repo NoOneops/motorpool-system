@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import models
 from vehicles.models import Vehicle
 from borrowing.models import BorrowingRequest
 
@@ -186,6 +187,14 @@ def admin_reports(request):
     ).annotate(
         trip_count=Count('id')
     ).order_by('-trip_count')[:5]
+
+    # Inventory summary
+    from inventory.models import InventoryItem
+    low_stock_items = InventoryItem.objects.filter(quantity__lte=models.F('minimum_quantity'))
+    out_of_stock_items = InventoryItem.objects.filter(quantity=0)
+    total_inventory_value = InventoryItem.objects.aggregate(
+        total=Sum(models.F('quantity') * models.F('unit_price'))
+    )['total'] or 0
     
     context = {
         'total_vehicles': all_vehicles.count(),
@@ -200,5 +209,10 @@ def admin_reports(request):
         'recent_maintenance': recent_maintenance,
         'total_trips': total_trips,
         'active_drivers': active_drivers,
+        'total_trips': total_trips,
+        'active_drivers': active_drivers,
+        'low_stock_items': low_stock_items,
+        'out_of_stock_items': out_of_stock_items,
+        'total_inventory_value': total_inventory_value,
     }
     return render(request, 'core/admin_reports.html', context)

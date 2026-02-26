@@ -220,5 +220,55 @@
             {% endif %}
         </div>
     </div>
+
+        <!-- Inventory Summary -->
+        <div class="report-section">
+            <h3>📦 Inventory Summary</h3>
+            <p><strong>Total Inventory Value:</strong> ₱{{ total_inventory_value|floatformat:2 }}</p>
+            
+            {% if out_of_stock_items %}
+                <div style="margin: 20px 0; padding: 15px; background-color: #ffe6e6; border-left: 4px solid #e74c3c; border-radius: 3px;">
+                    <strong style="color: #c0392b;">⚠️ Out of Stock Items ({{ out_of_stock_items.count }})</strong>
+                    <ul style="margin: 10px 0;">
+                        {% for item in out_of_stock_items %}
+                        <li style="color: #c0392b;">{{ item.name }} - <strong>0 {{ item.unit }}</strong></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            
+            {% if low_stock_items %}
+                <div style="margin: 20px 0; padding: 15px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 3px;">
+                    <strong style="color: #856404;">⚠️ Low Stock Alerts ({{ low_stock_items.count }})</strong>
+                    <table style="width: 100%; margin-top: 10px;">
+                        <thead>
+                            <tr style="background-color: #fff3cd;">
+                                <th style="padding: 8px; border-bottom: 2px solid #ffc107;">Item</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #ffc107;">Current</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #ffc107;">Minimum</th>
+                                <th style="padding: 8px; border-bottom: 2px solid #ffc107;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in low_stock_items %}
+                            <tr>
+                                <td style="padding: 8px; color: #856404;">{{ item.name }}</td>
+                                <td style="padding: 8px; color: #856404;">{{ item.quantity }} {{ item.unit }}</td>
+                                <td style="padding: 8px; color: #856404;">{{ item.minimum_quantity }} {{ item.unit }}</td>
+                                <td style="padding: 8px;">
+                                    <span style="background-color: #e74c3c; color: white; padding: 3px 8px; border-radius: 3px; font-size: 11px;">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="color: #27ae60; margin-top: 10px;">✓ All inventory items are well stocked!</p>
+            {% endif %}
+        </div>
+    </div>
 </body>
 </html>

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'core',
     'maintenance',
     'driver_logs',
+    'inventory',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
