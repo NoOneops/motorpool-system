@@ -144,3 +144,61 @@ def vehicle_detail(request, vehicle_id):
         'driver_logs': driver_logs,
     }
     return render(request, 'core/vehicle_detail.html', context)
+
+@login_required
+def admin_reports(request):
+    """Admin reports and analytics page"""
+    from django.db.models import Count, Sum
+    from maintenance.models import MaintenanceRecord
+    from driver_logs.models import DriverLog
+    
+    # Only allow staff/admin to access
+    if not request.user.is_staff:
+        messages.error(request, 'You do not have permission to access this page.')
+        return redirect('homepage')
+    
+    # Get all vehicles
+    all_vehicles = Vehicle.objects.all()
+    
+    # Request statistics
+    total_requests = BorrowingRequest.objects.count()
+    pending_requests = BorrowingRequest.objects.filter(status='pending').count()
+    approved_requests = BorrowingRequest.objects.filter(status='approved').count()
+    
+    # Vehicle utilization (count requests per vehicle)
+    vehicle_usage = BorrowingRequest.objects.values(
+        'vehicle__plate_number'
+    ).annotate(
+        request_count=Count('id')
+    ).order_by('-request_count')[:5]  # Top 5 most used
+    
+    # Maintenance costs
+    total_maintenance_cost = MaintenanceRecord.objects.aggregate(
+        total=Sum('cost')
+    )['total'] or 0
+    
+    recent_maintenance = MaintenanceRecord.objects.all()[:10]
+    
+    # Driver activity
+    total_trips = DriverLog.objects.count()
+    active_drivers = DriverLog.objects.values(
+        'driver__username'
+    ).annotate(
+        trip_count=Count('id')
+    ).order_by('-trip_count')[:5]
+    
+    context = {
+        'total_vehicles': all_vehicles.count(),
+        'available_vehicles': all_vehicles.filter(status='available').count(),
+        'in_use_vehicles': all_vehicles.filter(status='in_use').count(),
+        'maintenance_vehicles': all_vehicles.filter(status='maintenance').count(),
+        'total_requests': total_requests,
+        'pending_requests': pending_requests,
+        'approved_requests': approved_requests,
+        'vehicle_usage': vehicle_usage,
+        'total_maintenance_cost': total_maintenance_cost,
+        'recent_maintenance': recent_maintenance,
+        'total_trips': total_trips,
+        'active_drivers': active_drivers,
+    }
+    return render(request, 'core/admin_reports.html', context)
