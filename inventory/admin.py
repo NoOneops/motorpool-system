@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html
 from .models import InventoryItem, InventoryUsage
 
 @admin.register(InventoryItem)
@@ -28,8 +29,7 @@ class InventoryItemAdmin(admin.ModelAdmin):
             color = 'orange'
         else:
             color = 'green'
-        return f'<span style="color: {color}; font-weight: bold;">{status}</span>'
-    status.allow_tags = True
+        return format_html('<span style="color: {}; font-weight: bold;">{}</span>', color, status)
 
 @admin.register(InventoryUsage)
 class InventoryUsageAdmin(admin.ModelAdmin):
