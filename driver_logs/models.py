@@ -21,7 +21,7 @@ class DriverLog(models.Model):
     @property
     def trip_distance(self):
         """Calculate trip distance"""
-        if self.mileage_in and self.mileage_out:
+        if self.mileage_in is not None and self.mileage_out is not None:
             return self.mileage_in - self.mileage_out
         return None
     

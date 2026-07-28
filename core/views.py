@@ -1,9 +1,12 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.timezone import localdate
 
 from borrowing.models import BorrowingRequest
 from driver_logs.models import DriverLog
@@ -22,20 +25,26 @@ def homepage(request):
         latest_maintenance = MaintenanceRecord.objects.filter(vehicle=vehicle).order_by('-date_performed').first()
         
         if latest_maintenance:
+            alert_level = 0
+
             # Check if mileage-based maintenance is due
             if latest_maintenance.next_service_mileage:
                 if vehicle.mileage >= latest_maintenance.next_service_mileage:
                     alert = "Maintenance overdue!"
+                    alert_level = 2
                 elif vehicle.mileage >= latest_maintenance.next_service_mileage - 500:
                     alert = "Maintenance due soon"
+                    alert_level = 1
             
             # Check if date-based maintenance is due
             if latest_maintenance.next_service_date:
-                days_until = (latest_maintenance.next_service_date - date.today()).days
-                if days_until <= 0:
+                days_until = (latest_maintenance.next_service_date - localdate()).days
+                if days_until <= 0 and alert_level < 2:
                     alert = "Maintenance overdue!"
-                elif days_until <= 7:
+                    alert_level = 2
+                elif days_until <= 7 and alert_level < 1:
                     alert = "Maintenance due soon"
+                    alert_level = 1
         
         vehicles_with_alerts.append({
             'vehicle': vehicle,
@@ -60,6 +69,11 @@ def my_requests(request):
 def request_vehicle(request, vehicle_id):
     """Submit a borrowing request for a specific vehicle"""
     vehicle = get_object_or_404(Vehicle, id=vehicle_id)
+
+    if vehicle.status != 'available':
+        messages.error(request, 'This vehicle is not currently available for request.')
+        vehicle_detail_url = request.build_absolute_uri(reverse('vehicle_detail', args=[vehicle.id]))
+        return redirect(vehicle_detail_url)
     
     if request.method == 'POST':
         # Get form data
@@ -94,6 +108,15 @@ def request_vehicle(request, vehicle_id):
             messages.error(request, 'The expected return date must be the same day or after the start date.')
             return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
 
+        if end_date == start_date and end_time < start_time:
+            messages.error(request, 'The expected return time must be the same or later than the start time for the selected date.')
+            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
+
+        request_start = timezone.make_aware(datetime.combine(start_date, start_time), timezone.get_current_timezone())
+        if request_start < timezone.now():
+            messages.error(request, 'The requested start date and time must be in the future.')
+            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
+
         overlapping = BorrowingRequest.objects.filter(
             vehicle=vehicle,
             status='approved'
@@ -102,11 +125,20 @@ def request_vehicle(request, vehicle_id):
             expected_return_date__gte=start_date
         )
 
-        if overlapping.exists():
-            conflict = overlapping.first()
+        request_end = timezone.make_aware(datetime.combine(end_date, end_time), timezone.get_current_timezone())
+        conflicting_request = None
+ 
+        for req in overlapping:
+            approved_start = timezone.make_aware(datetime.combine(req.date_needed, req.time_needed), timezone.get_current_timezone())
+            approved_end = timezone.make_aware(datetime.combine(req.expected_return_date, req.expected_return_time), timezone.get_current_timezone())
+            if request_start < approved_end and request_end > approved_start:
+                conflicting_request = req
+                break
+
+        if conflicting_request is not None:
             messages.error(
                 request,
-                f'This vehicle is already booked from {conflict.date_needed} to {conflict.expected_return_date}. Please choose different dates.'
+                f'This vehicle is already booked from {conflicting_request.date_needed} {conflicting_request.time_needed} to {conflicting_request.expected_return_date} {conflicting_request.expected_return_time}. Please choose different dates and times.'
             )
             return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
 
@@ -227,3 +259,47 @@ def admin_reports(request):
         'total_inventory_value': total_inventory_value,
     }
     return render(request, 'core/admin_reports.html', context)
+
+
+@login_required
+def staff_requests(request):
+    """Staff page for reviewing and acting on borrowing requests."""
+    if not request.user.is_staff:
+        messages.error(request, 'You do not have permission to access this page.')
+        return redirect('homepage')
+
+    pending_requests = BorrowingRequest.objects.filter(status='pending').order_by('date_needed', 'time_needed')
+    recent_requests = BorrowingRequest.objects.exclude(status='pending').order_by('-created_at')[:20]
+
+    context = {
+        'pending_requests': pending_requests,
+        'recent_requests': recent_requests,
+    }
+    return render(request, 'core/staff_requests.html', context)
+
+
+@login_required
+def update_request_status(request, request_id, action):
+    """Approve or reject a borrowing request from the staff interface."""
+    if not request.user.is_staff:
+        messages.error(request, 'You do not have permission to access this page.')
+        return redirect('homepage')
+
+    borrowing_request = get_object_or_404(BorrowingRequest, id=request_id)
+    if request.method != 'POST':
+        return redirect('staff_requests')
+
+    if action == 'approve':
+        borrowing_request.status = 'approved'
+        borrowing_request.approved_by = request.user
+        messages.success(request, f'Request for {borrowing_request.vehicle.plate_number} approved.')
+    elif action == 'reject':
+        borrowing_request.status = 'rejected'
+        borrowing_request.approved_by = request.user
+        messages.success(request, f'Request for {borrowing_request.vehicle.plate_number} rejected.')
+    else:
+        messages.error(request, 'Unknown action.')
+        return redirect('staff_requests')
+
+    borrowing_request.save()
+    return redirect('staff_requests')

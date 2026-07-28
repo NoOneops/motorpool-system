@@ -134,10 +134,14 @@
             <a href="/">Home</a>
             {% if user.is_authenticated %}
                 <a href="/my-requests/">My Requests</a>
+                {% if user.is_staff %}
+                    <a href="/reports/">Reports</a>
+                    <a href="/staff-requests/">Staff Requests</a>
+                {% endif %}
                 <a href="/admin/">Admin Panel</a>
-                <span style="float: right;">Welcome, {{ user.username }}! | <a href="/admin/logout/">Logout</a></span>
+                <span style="float: right;">Welcome, {{ user.username }}! | <a href="/logout/">Logout</a></span>
             {% else %}
-                <a href="/admin/login/">Login</a>
+                <a href="/login/">Login</a>
             {% endif %}
         </div>
 
@@ -283,7 +287,7 @@
                             <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ log.date_used|date:"M d, Y" }}</td>
                             <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">{{ log.destination }}</td>
                             <td style="padding: 10px; border-bottom: 1px solid #ecf0f1;">
-                                {% if log.trip_distance %}
+                                {% if log.trip_distance is not None %}
                                     {{ log.trip_distance }} km
                                 {% else %}
                                     <span style="color: #f39c12;">In progress</span>
