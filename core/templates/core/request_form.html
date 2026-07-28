@@ -128,28 +128,28 @@
                 
                 <div class="form-group">
                     <label for="purpose">Purpose of Use *</label>
-                    <textarea name="purpose" id="purpose" required placeholder="Please describe the purpose of borrowing this vehicle..."></textarea>
+                    <textarea name="purpose" id="purpose" required placeholder="Please describe the purpose of borrowing this vehicle...">{{ purpose|default:'' }}</textarea>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="date_needed">Date Needed *</label>
-                        <input type="date" name="date_needed" id="date_needed" required>
+                        <input type="date" name="date_needed" id="date_needed" required value="{{ date_needed|default:'' }}">
                     </div>
                     <div class="form-group">
                         <label for="time_needed">Time Needed *</label>
-                        <input type="time" name="time_needed" id="time_needed" required>
+                        <input type="time" name="time_needed" id="time_needed" required value="{{ time_needed|default:'' }}">
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="expected_return_date">Expected Return Date *</label>
-                        <input type="date" name="expected_return_date" id="expected_return_date" required>
+                        <input type="date" name="expected_return_date" id="expected_return_date" required value="{{ expected_return_date|default:'' }}">
                     </div>
                     <div class="form-group">
                         <label for="expected_return_time">Expected Return Time *</label>
-                        <input type="time" name="expected_return_time" id="expected_return_time" required>
+                        <input type="time" name="expected_return_time" id="expected_return_time" required value="{{ expected_return_time|default:'' }}">
                     </div>
                 </div>
 
