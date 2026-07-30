@@ -140,7 +140,12 @@
                     <a href="/staff-requests/">Staff Requests</a>
                 {% endif %}
                 <a href="/admin/">Admin Panel</a>
-                <span style="float: right;">Welcome, {{ user.username }}! | <a href="/logout/">Logout</a></span>
+                <span style="float: right;">Welcome, {{ user.username }}!
+                    <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
+                        {% csrf_token %}
+                        | <button type="submit" style="background:none; border:none; padding:0; margin:0; font:inherit; font-weight:bold; color:#338100; text-decoration:underline; cursor:pointer;">Logout</button>
+                    </form>
+                </span>
             {% else %}
                 <a href="/login/">Login</a>
             {% endif %}
