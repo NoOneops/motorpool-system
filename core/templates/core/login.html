@@ -51,6 +51,11 @@
     <div class="container">
         <h2>Sign in</h2>
         <p>Use your account to view requests and manage vehicle bookings.</p>
+        {% if messages %}
+            {% for message in messages %}
+                <div style="padding: 12px; margin-bottom: 15px; border-radius: 4px; background-color: #d5f4e6; color: #27ae60;">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
         <form method="post">
             {% csrf_token %}
             {{ form.non_field_errors }}
@@ -66,6 +71,7 @@
             </div>
             <button type="submit">Log in</button>
         </form>
+        <p style="margin-top: 15px;"><a href="/register/">Need an account? Register here</a></p>
         <p style="margin-top: 15px;"><a href="/">Back to homepage</a></p>
     </div>
 </body>

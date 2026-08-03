@@ -13,6 +13,7 @@ from driver_logs.models import DriverLog
 from inventory.models import InventoryItem
 from maintenance.models import MaintenanceRecord
 from vehicles.models import Vehicle
+from .forms import StaffRegistrationForm
 
 def homepage(request):
     """Homepage - shows available vehicles"""
@@ -160,6 +161,23 @@ def request_vehicle(request, vehicle_id):
         'vehicle': vehicle
     }
     return render(request, 'core/request_form.html', context)
+
+
+def register(request):
+    """New account signup - accounts start inactive until an admin approves them"""
+    if request.method == 'POST':
+        form = StaffRegistrationForm(request.POST)
+        if form.is_valid():
+            user = form.save(commit=False)
+            user.is_active = False
+            user.save()
+            messages.success(request, 'Account created! An admin needs to approve it before you can log in.')
+            return redirect('login')
+    else:
+        form = StaffRegistrationForm()
+
+    context = {'form': form}
+    return render(request, 'core/register.html', context)
 
 
 def vehicle_detail(request, vehicle_id):
