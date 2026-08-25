@@ -107,8 +107,8 @@
             {% if user.is_staff %}
                 <a href="/reports/">Reports</a>
                 <a href="/staff-requests/">Staff Requests</a>
+                <a href="{% url 'admin:index' %}">Admin Panel</a>
             {% endif %}
-            <a href="/admin/">Admin Panel</a>
             <span style="float: right;">Welcome, {{ user.username }}!
                 <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
                     {% csrf_token %}

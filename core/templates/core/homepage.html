@@ -140,8 +140,8 @@
                 {% if user.is_staff %}
                     <a href="/reports/">Reports</a>
                     <a href="/staff-requests/">Staff Requests</a>
+                    <a href="{% url 'admin:index' %}">Admin Panel</a>
                 {% endif %}
-                <a href="/admin/">Admin Panel</a>
                 <span style="float: right;">Welcome, {{ user.username }}!
                     <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
                         {% csrf_token %}
@@ -152,6 +152,14 @@
                 <a href="/login/">Login</a>
             {% endif %}
         </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div style="padding:12px; margin-bottom:15px; border-radius:4px; {% if message.tags == 'error' %}background-color:#ffe6e6; color:#c0392b; border-left:4px solid #e74c3c;{% elif message.tags == 'warning' %}background-color:#fff3cd; color:#856404; border-left:4px solid #ffc107;{% else %}background-color:#d5f4e6; color:#27ae60;{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
 
         <h2>Available Vehicles</h2>
         

@@ -3,10 +3,13 @@ from datetime import datetime
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Sum
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import localdate
+from django.utils.http import url_has_allowed_host_and_scheme
+
+from django.contrib.auth import views as auth_views
 
 from borrowing.models import BorrowingRequest
 from driver_logs.models import DriverLog
@@ -56,6 +59,26 @@ def homepage(request):
         'vehicles_with_alerts': vehicles_with_alerts
     }
     return render(request, 'core/homepage.html', context)
+
+
+class CustomLoginView(auth_views.LoginView):
+    """Custom LoginView that preserves safe `next` redirects and sends staff
+    users to the admin index after login when appropriate.
+    """
+
+    def get_success_url(self):
+        # Respect the next parameter if present and safe
+        redirect_to = self.get_redirect_url()
+        if redirect_to and url_has_allowed_host_and_scheme(redirect_to, allowed_hosts={self.request.get_host()}):
+            return redirect_to
+
+        # If no safe next provided, redirect staff users to admin index
+        user = getattr(self.request, 'user', None)
+        if user and user.is_authenticated and user.is_staff:
+            return reverse('admin:index')
+
+        # Fallback to default
+        return resolve_url(self.get_default_redirect_url())
 
 @login_required
 def my_requests(request):
