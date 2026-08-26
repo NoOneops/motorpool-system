@@ -23,6 +23,19 @@ class BookingRequestTests(TestCase):
             mileage=12000,
         )
 
+    def create_borrowing_request(self, *, requester=None, status='pending'):
+        request_date = timezone.localdate() + timedelta(days=3)
+        return BorrowingRequest.objects.create(
+            requester=requester or self.user,
+            vehicle=self.vehicle,
+            purpose='Original trip purpose',
+            date_needed=request_date,
+            time_needed=datetime.strptime('09:00', '%H:%M').time(),
+            expected_return_date=request_date,
+            expected_return_time=datetime.strptime('15:00', '%H:%M').time(),
+            status=status,
+        )
+
     def test_request_vehicle_requires_login(self):
         url = reverse('request_vehicle', args=[self.vehicle.id])
         response = self.client.get(url, secure=True)
@@ -124,3 +137,84 @@ class BookingRequestTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(BorrowingRequest.objects.count(), 1)
         self.assertContains(response, 'This vehicle is already booked from')
+
+    def test_requester_can_edit_own_pending_request(self):
+        borrowing_request = self.create_borrowing_request()
+        self.client.force_login(self.user)
+        new_date = timezone.localdate() + timedelta(days=5)
+
+        response = self.client.post(
+            reverse('edit_request', args=[borrowing_request.id]),
+            data={
+                'purpose': 'Updated official trip',
+                'date_needed': new_date.isoformat(),
+                'time_needed': '10:00',
+                'expected_return_date': new_date.isoformat(),
+                'expected_return_time': '16:30',
+            },
+            follow=True,
+        )
+
+        borrowing_request.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'updated successfully')
+        self.assertEqual(borrowing_request.purpose, 'Updated official trip')
+        self.assertEqual(borrowing_request.date_needed, new_date)
+        self.assertEqual(borrowing_request.time_needed.strftime('%H:%M'), '10:00')
+        self.assertEqual(borrowing_request.status, 'pending')
+
+    def test_requester_can_delete_own_pending_request(self):
+        borrowing_request = self.create_borrowing_request()
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse('delete_request', args=[borrowing_request.id]),
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'deleted')
+        self.assertFalse(BorrowingRequest.objects.filter(id=borrowing_request.id).exists())
+
+    def test_approved_request_cannot_be_edited_or_deleted(self):
+        borrowing_request = self.create_borrowing_request(status='approved')
+        self.client.force_login(self.user)
+
+        edit_response = self.client.get(
+            reverse('edit_request', args=[borrowing_request.id]),
+            follow=True,
+        )
+        delete_response = self.client.post(
+            reverse('delete_request', args=[borrowing_request.id]),
+            follow=True,
+        )
+
+        borrowing_request.refresh_from_db()
+        self.assertContains(edit_response, 'Only pending requests can be edited.')
+        self.assertContains(delete_response, 'Only pending requests can be deleted.')
+        self.assertEqual(borrowing_request.status, 'approved')
+
+    def test_user_cannot_edit_or_delete_another_users_request(self):
+        other_user = User.objects.create_user(username='otheruser', password='otherpass')
+        borrowing_request = self.create_borrowing_request(requester=other_user)
+        self.client.force_login(self.user)
+
+        edit_response = self.client.get(reverse('edit_request', args=[borrowing_request.id]))
+        delete_response = self.client.post(reverse('delete_request', args=[borrowing_request.id]))
+
+        self.assertEqual(edit_response.status_code, 404)
+        self.assertEqual(delete_response.status_code, 404)
+        self.assertTrue(BorrowingRequest.objects.filter(id=borrowing_request.id).exists())
+
+    def test_my_requests_shows_actions_only_for_pending_requests(self):
+        pending_request = self.create_borrowing_request()
+        approved_request = self.create_borrowing_request(status='approved')
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('my_requests'))
+
+        self.assertContains(response, reverse('edit_request', args=[pending_request.id]))
+        self.assertContains(response, reverse('delete_request', args=[pending_request.id]))
+        self.assertNotContains(response, reverse('edit_request', args=[approved_request.id]))
+        self.assertNotContains(response, reverse('delete_request', args=[approved_request.id]))
+        self.assertContains(response, 'Locked after review')

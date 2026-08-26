@@ -10,13 +10,26 @@
     </div>
     {% if requests %}
         <div class="card table-card"><div class="table-scroll"><table>
-            <thead><tr><th>Vehicle</th><th>Purpose</th><th>Schedule</th><th>Status</th><th>Submitted</th></tr></thead>
+            <thead><tr><th>Vehicle</th><th>Purpose</th><th>Schedule</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
             <tbody>{% for request in requests %}<tr>
                 <td><a class="table-primary" href="{% url 'vehicle_detail' request.vehicle.id %}">{{ request.vehicle.plate_number }}</a><div class="meta">{{ request.vehicle.brand }} {{ request.vehicle.model }}</div></td>
                 <td>{{ request.purpose|truncatewords:12 }}</td>
                 <td><span class="table-primary">{{ request.date_needed|date:"M j, Y" }}</span><div class="meta">{{ request.time_needed|time:"g:i A" }} – {{ request.expected_return_date|date:"M j" }}, {{ request.expected_return_time|time:"g:i A" }}</div></td>
                 <td><span class="badge status-{{ request.status }}">{{ request.get_status_display }}</span></td>
                 <td>{{ request.created_at|date:"M j, Y" }}<div class="meta">{{ request.created_at|time:"g:i A" }}</div></td>
+                <td>
+                    {% if request.status == 'pending' %}
+                        <div class="table-actions">
+                            <a class="button button-quiet button-small" href="{% url 'edit_request' request.id %}">Edit</a>
+                            <form method="post" action="{% url 'delete_request' request.id %}" onsubmit="return confirm('Delete this pending request? This cannot be undone.');">
+                                {% csrf_token %}
+                                <button class="button button-danger button-small" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <span class="meta">Locked after review</span>
+                    {% endif %}
+                </td>
             </tr>{% endfor %}</tbody>
         </table></div></div>
     {% else %}

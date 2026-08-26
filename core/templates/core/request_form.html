@@ -1,12 +1,16 @@
 {% extends 'core/base.html' %}
 
-{% block title %}Request {{ vehicle.plate_number }} | DEBESMSCAT Motorpool{% endblock %}
+{% block title %}{% if editing %}Edit request{% else %}Request {{ vehicle.plate_number }}{% endif %} | DEBESMSCAT Motorpool{% endblock %}
 
 {% block content %}
 <section class="page-section">
     <div class="shell">
         <div class="page-heading">
-            <div><p class="eyebrow">Borrowing request</p><h1>Schedule {{ vehicle.plate_number }}</h1><p class="lead">Tell the motorpool team where you’re going and when you expect to return.</p></div>
+            <div>
+                <p class="eyebrow">{% if editing %}Update pending request{% else %}Borrowing request{% endif %}</p>
+                <h1>{% if editing %}Edit request for{% else %}Schedule{% endif %} {{ vehicle.plate_number }}</h1>
+                <p class="lead">{% if editing %}Correct your trip information before an administrator reviews it.{% else %}Tell the motorpool team where you’re going and when you expect to return.{% endif %}</p>
+            </div>
         </div>
         <div class="form-layout">
             <form method="post" class="card form-card">
@@ -20,7 +24,10 @@
                     <div class="form-group"><label for="expected_return_date">Return date</label><input type="date" name="expected_return_date" id="expected_return_date" required value="{{ expected_return_date|default:'' }}"></div>
                     <div class="form-group"><label for="expected_return_time">Return time</label><input type="time" name="expected_return_time" id="expected_return_time" required value="{{ expected_return_time|default:'' }}"></div>
                 </div>
-                <div class="form-actions"><button class="button" type="submit">Submit request</button><a class="button button-quiet" href="{% url 'vehicle_detail' vehicle.id %}">Cancel</a></div>
+                <div class="form-actions">
+                    <button class="button" type="submit">{% if editing %}Save changes{% else %}Submit request{% endif %}</button>
+                    {% if editing %}<a class="button button-quiet" href="{% url 'my_requests' %}">Cancel</a>{% else %}<a class="button button-quiet" href="{% url 'vehicle_detail' vehicle.id %}">Cancel</a>{% endif %}
+                </div>
             </form>
             <aside class="card summary-card">
                 <p class="eyebrow">Selected vehicle</p><h2>{{ vehicle.plate_number }}</h2><p class="muted">{{ vehicle.year }} {{ vehicle.brand }} {{ vehicle.model }}</p>
@@ -29,7 +36,7 @@
                     <div class="summary-item"><span>Capacity</span><strong>{{ vehicle.capacity }} persons</strong></div>
                     <div class="summary-item"><span>Status</span><strong><span class="badge status-{{ vehicle.status }}">{{ vehicle.get_status_display }}</span></strong></div>
                 </div>
-                <p class="help-text">Submitting creates a pending request. The vehicle is reserved only after staff approval.</p>
+                <p class="help-text">{% if editing %}You can continue editing or delete this request until an administrator reviews it.{% else %}Submitting creates a pending request. The vehicle is reserved only after staff approval.{% endif %}</p>
             </aside>
         </div>
     </div>

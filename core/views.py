@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.timezone import localdate
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from django.contrib.auth import views as auth_views
 
@@ -89,6 +90,75 @@ def my_requests(request):
     }
     return render(request, 'core/my_requests.html', context)
 
+
+def _get_request_form_data(post_data):
+    """Normalize the borrowing-request fields shared by create and edit."""
+    return {
+        'purpose': post_data.get('purpose', '').strip(),
+        'date_needed': post_data.get('date_needed', '').strip(),
+        'time_needed': post_data.get('time_needed', '').strip(),
+        'expected_return_date': post_data.get('expected_return_date', '').strip(),
+        'expected_return_time': post_data.get('expected_return_time', '').strip(),
+    }
+
+
+def _validate_request_form(vehicle, form_data, exclude_request_id=None):
+    """Validate request scheduling and return parsed values or an error."""
+    if not all(form_data.values()):
+        return None, 'Please complete all required fields.'
+
+    try:
+        start_date = datetime.strptime(form_data['date_needed'], '%Y-%m-%d').date()
+        end_date = datetime.strptime(form_data['expected_return_date'], '%Y-%m-%d').date()
+        start_time = datetime.strptime(form_data['time_needed'], '%H:%M').time()
+        end_time = datetime.strptime(form_data['expected_return_time'], '%H:%M').time()
+    except ValueError:
+        return None, 'Please enter valid dates and times in the correct format.'
+
+    if end_date < start_date:
+        return None, 'The expected return date must be the same day or after the start date.'
+
+    if end_date == start_date and end_time < start_time:
+        return None, 'The expected return time must be the same or later than the start time for the selected date.'
+
+    current_timezone = timezone.get_current_timezone()
+    request_start = timezone.make_aware(datetime.combine(start_date, start_time), current_timezone)
+    request_end = timezone.make_aware(datetime.combine(end_date, end_time), current_timezone)
+    if request_start < timezone.now():
+        return None, 'The requested start date and time must be in the future.'
+
+    overlapping = BorrowingRequest.objects.filter(
+        vehicle=vehicle,
+        status='approved',
+        date_needed__lte=end_date,
+        expected_return_date__gte=start_date,
+    )
+    if exclude_request_id is not None:
+        overlapping = overlapping.exclude(id=exclude_request_id)
+
+    for approved_request in overlapping:
+        approved_start = timezone.make_aware(
+            datetime.combine(approved_request.date_needed, approved_request.time_needed),
+            current_timezone,
+        )
+        approved_end = timezone.make_aware(
+            datetime.combine(approved_request.expected_return_date, approved_request.expected_return_time),
+            current_timezone,
+        )
+        if request_start < approved_end and request_end > approved_start:
+            return None, (
+                f'This vehicle is already booked from {approved_request.date_needed} '
+                f'{approved_request.time_needed} to {approved_request.expected_return_date} '
+                f'{approved_request.expected_return_time}. Please choose different dates and times.'
+            )
+
+    return {
+        'date_needed': start_date,
+        'time_needed': start_time,
+        'expected_return_date': end_date,
+        'expected_return_time': end_time,
+    }, None
+
 @login_required
 def request_vehicle(request, vehicle_id):
     """Submit a borrowing request for a specific vehicle"""
@@ -100,81 +170,18 @@ def request_vehicle(request, vehicle_id):
         return redirect(vehicle_detail_url)
     
     if request.method == 'POST':
-        # Get form data
-        purpose = request.POST.get('purpose', '').strip()
-        date_needed = request.POST.get('date_needed', '').strip()
-        time_needed = request.POST.get('time_needed', '').strip()
-        expected_return_date = request.POST.get('expected_return_date', '').strip()
-        expected_return_time = request.POST.get('expected_return_time', '').strip()
-
-        form_data = {
-            'purpose': purpose,
-            'date_needed': date_needed,
-            'time_needed': time_needed,
-            'expected_return_date': expected_return_date,
-            'expected_return_time': expected_return_time,
-        }
-
-        if not all(form_data.values()):
-            messages.error(request, 'Please complete all required fields.')
-            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
-
-        try:
-            start_date = datetime.strptime(date_needed, '%Y-%m-%d').date()
-            end_date = datetime.strptime(expected_return_date, '%Y-%m-%d').date()
-            start_time = datetime.strptime(time_needed, '%H:%M').time()
-            end_time = datetime.strptime(expected_return_time, '%H:%M').time()
-        except ValueError:
-            messages.error(request, 'Please enter valid dates and times in the correct format.')
-            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
-
-        if end_date < start_date:
-            messages.error(request, 'The expected return date must be the same day or after the start date.')
-            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
-
-        if end_date == start_date and end_time < start_time:
-            messages.error(request, 'The expected return time must be the same or later than the start time for the selected date.')
-            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
-
-        request_start = timezone.make_aware(datetime.combine(start_date, start_time), timezone.get_current_timezone())
-        if request_start < timezone.now():
-            messages.error(request, 'The requested start date and time must be in the future.')
-            return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
-
-        overlapping = BorrowingRequest.objects.filter(
-            vehicle=vehicle,
-            status='approved'
-        ).filter(
-            date_needed__lte=end_date,
-            expected_return_date__gte=start_date
-        )
-
-        request_end = timezone.make_aware(datetime.combine(end_date, end_time), timezone.get_current_timezone())
-        conflicting_request = None
- 
-        for req in overlapping:
-            approved_start = timezone.make_aware(datetime.combine(req.date_needed, req.time_needed), timezone.get_current_timezone())
-            approved_end = timezone.make_aware(datetime.combine(req.expected_return_date, req.expected_return_time), timezone.get_current_timezone())
-            if request_start < approved_end and request_end > approved_start:
-                conflicting_request = req
-                break
-
-        if conflicting_request is not None:
-            messages.error(
-                request,
-                f'This vehicle is already booked from {conflicting_request.date_needed} {conflicting_request.time_needed} to {conflicting_request.expected_return_date} {conflicting_request.expected_return_time}. Please choose different dates and times.'
-            )
+        form_data = _get_request_form_data(request.POST)
+        parsed_schedule, validation_error = _validate_request_form(vehicle, form_data)
+        if validation_error:
+            messages.error(request, validation_error)
             return render(request, 'core/request_form.html', {'vehicle': vehicle, **form_data})
 
         BorrowingRequest.objects.create(
             requester=request.user,
             vehicle=vehicle,
-            purpose=purpose,
-            date_needed=start_date,
-            time_needed=start_time,
-            expected_return_date=end_date,
-            expected_return_time=end_time,
-            status='pending'
+            purpose=form_data['purpose'],
+            status='pending',
+            **parsed_schedule,
         )
 
         messages.success(request, f'Request for {vehicle.plate_number} submitted successfully!')
@@ -184,6 +191,80 @@ def request_vehicle(request, vehicle_id):
         'vehicle': vehicle
     }
     return render(request, 'core/request_form.html', context)
+
+
+@login_required
+def edit_request(request, request_id):
+    """Allow a requester to edit their own request while it is pending."""
+    borrowing_request = get_object_or_404(
+        BorrowingRequest.objects.select_related('vehicle'),
+        id=request_id,
+        requester=request.user,
+    )
+    if borrowing_request.status != 'pending':
+        messages.error(request, 'Only pending requests can be edited.')
+        return redirect('my_requests')
+
+    vehicle = borrowing_request.vehicle
+    if request.method == 'POST':
+        form_data = _get_request_form_data(request.POST)
+        parsed_schedule, validation_error = _validate_request_form(
+            vehicle,
+            form_data,
+            exclude_request_id=borrowing_request.id,
+        )
+        if validation_error:
+            messages.error(request, validation_error)
+            return render(request, 'core/request_form.html', {
+                'vehicle': vehicle,
+                'borrowing_request': borrowing_request,
+                'editing': True,
+                **form_data,
+            })
+
+        borrowing_request.purpose = form_data['purpose']
+        for field, value in parsed_schedule.items():
+            setattr(borrowing_request, field, value)
+        borrowing_request.save(update_fields=[
+            'purpose',
+            'date_needed',
+            'time_needed',
+            'expected_return_date',
+            'expected_return_time',
+        ])
+        messages.success(request, f'Request for {vehicle.plate_number} updated successfully.')
+        return redirect('my_requests')
+
+    context = {
+        'vehicle': vehicle,
+        'borrowing_request': borrowing_request,
+        'editing': True,
+        'purpose': borrowing_request.purpose,
+        'date_needed': borrowing_request.date_needed.isoformat(),
+        'time_needed': borrowing_request.time_needed.strftime('%H:%M'),
+        'expected_return_date': borrowing_request.expected_return_date.isoformat(),
+        'expected_return_time': borrowing_request.expected_return_time.strftime('%H:%M'),
+    }
+    return render(request, 'core/request_form.html', context)
+
+
+@login_required
+@require_POST
+def delete_request(request, request_id):
+    """Allow a requester to withdraw their own request while it is pending."""
+    borrowing_request = get_object_or_404(
+        BorrowingRequest,
+        id=request_id,
+        requester=request.user,
+    )
+    if borrowing_request.status != 'pending':
+        messages.error(request, 'Only pending requests can be deleted.')
+        return redirect('my_requests')
+
+    plate_number = borrowing_request.vehicle.plate_number
+    borrowing_request.delete()
+    messages.success(request, f'Request for {plate_number} deleted.')
+    return redirect('my_requests')
 
 
 def register(request):
