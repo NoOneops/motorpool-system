@@ -1,131 +1,26 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>My Requests - DEBESMSCAT Motorpool</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #f5f5f5;
-        }
-        .header {
-            background-color: #338100;
-            color: white;
-            padding: 20px;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        .nav {
-            background-color: white;
-            padding: 15px;
-            margin-bottom: 20px;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .nav a {
-            margin-right: 20px;
-            text-decoration: none;
-            color: #2c3e50;
-            font-weight: bold;
-        }
-        table {
-            width: 100%;
-            background-color: white;
-            border-collapse: collapse;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        th {
-            background-color: #338100;
-            color: white;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 5px 10px;
-            border-radius: 3px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .status-pending {
-            background-color: #f39c12;
-            color: white;
-        }
-        .status-approved {
-            background-color: #2ecc71;
-            color: white;
-        }
-        .status-rejected {
-            background-color: #e74c3c;
-            color: white;
-        }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>DEBESMSCAT Motorpool Management System</h1>
-        <p>My Borrowing Requests</p>
-    </div>
-    
-    <div class="container">
-        <div class="nav">
-            <a href="/">Home</a>
-            <a href="/my-requests/">My Requests</a>
-                {% if user.is_staff %}
-                    <a href="/reports/">Reports</a>
-                    <a href="/staff-requests/">Staff Requests</a>
-                    <a href="{% url 'admin:index' %}">Admin Panel</a>
-                {% endif %}
-           <span style="float: right;">Welcome, {{ user.username }}!
-                <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
-                    {% csrf_token %}
-                    | <button type="submit" style="background:none; border:none; padding:0; margin:0; font:inherit; font-weight:bold; color:#2c3e50; text-decoration:underline; cursor:pointer;">Logout</button>
-                </form>
-            </span>
-        </div>
+{% extends 'core/base.html' %}
 
-        <h2>My Request History</h2>
-        
-        {% if requests %}
-            <table>
-                <thead>
-                    <tr>
-                        <th>Vehicle</th>
-                        <th>Purpose</th>
-                        <th>Date Needed</th>
-                        <th>Time</th>
-                        <th>Status</th>
-                        <th>Submitted</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for request in requests %}
-                    <tr>
-                        <td>{{ request.vehicle.plate_number }}</td>
-                        <td>{{ request.purpose|truncatewords:10 }}</td>
-                        <td>{{ request.date_needed }}</td>
-                        <td>{{ request.time_needed }}</td>
-                        <td>
-                            <span class="status-badge status-{{ request.status }}">
-                                {{ request.get_status_display }}
-                            </span>
-                        </td>
-                        <td>{{ request.created_at|date:"M d, Y" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% else %}
-            <p>You haven't made any borrowing requests yet.</p>
-        {% endif %}
+{% block title %}My requests | DEBESMSCAT Motorpool{% endblock %}
+
+{% block content %}
+<section class="page-section"><div class="shell">
+    <div class="page-heading">
+        <div><p class="eyebrow">Request tracking</p><h1>My requests</h1><p class="lead">Review your submitted trips and their current approval status.</p></div>
+        <a class="button" href="{% url 'homepage' %}#available-fleet">Request a vehicle</a>
     </div>
-</body>
-</html>
+    {% if requests %}
+        <div class="card table-card"><div class="table-scroll"><table>
+            <thead><tr><th>Vehicle</th><th>Purpose</th><th>Schedule</th><th>Status</th><th>Submitted</th></tr></thead>
+            <tbody>{% for request in requests %}<tr>
+                <td><a class="table-primary" href="{% url 'vehicle_detail' request.vehicle.id %}">{{ request.vehicle.plate_number }}</a><div class="meta">{{ request.vehicle.brand }} {{ request.vehicle.model }}</div></td>
+                <td>{{ request.purpose|truncatewords:12 }}</td>
+                <td><span class="table-primary">{{ request.date_needed|date:"M j, Y" }}</span><div class="meta">{{ request.time_needed|time:"g:i A" }} – {{ request.expected_return_date|date:"M j" }}, {{ request.expected_return_time|time:"g:i A" }}</div></td>
+                <td><span class="badge status-{{ request.status }}">{{ request.get_status_display }}</span></td>
+                <td>{{ request.created_at|date:"M j, Y" }}<div class="meta">{{ request.created_at|time:"g:i A" }}</div></td>
+            </tr>{% endfor %}</tbody>
+        </table></div></div>
+    {% else %}
+        <div class="empty-state"><div class="empty-icon">↗</div><h3>No requests yet</h3><p class="muted">Browse the available fleet to submit your first borrowing request.</p><a class="button" href="{% url 'homepage' %}#available-fleet">Browse available vehicles</a></div>
+    {% endif %}
+</div></section>
+{% endblock %}

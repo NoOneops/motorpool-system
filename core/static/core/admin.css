@@ -1,0 +1,72 @@
+:root {
+    --primary: #255d00;
+    --secondary: #338100;
+    --accent: #8cc641;
+    --header-color: #fff;
+    --header-branding-color: #fff;
+    --header-bg: #12320b;
+    --header-link-color: #d8e2e5;
+    --breadcrumbs-bg: #255d00;
+    --breadcrumbs-fg: #d9e8e2;
+    --link-fg: #338100;
+    --link-hover-color: #459b25;
+    --button-bg: #338100;
+    --button-hover-bg: #459b25;
+    --default-button-bg: #255d00;
+    --body-bg: #f3f6f4;
+    --body-fg: #1a2930;
+    --border-color: #d8e1dc;
+    --hairline-color: #e3e9e6;
+    --darkened-bg: #f3f6f4;
+    --selected-bg: #e6f0eb;
+    --selected-row: #eef6f2;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body { background: var(--body-bg); }
+#header { min-height: 68px; padding: 0 28px; box-shadow: 0 2px 16px rgba(11,30,43,.16); }
+#branding { display: flex; align-items: center; }
+#site-name a { display: flex; align-items: center; gap: 11px; color: white; text-decoration: none; }
+#site-name strong, #site-name small { display: block; line-height: 1.15; }
+#site-name strong { font-size: .95rem; letter-spacing: .02em; }
+#site-name small { margin-top: 4px; color: #afc0c6; font-size: .72rem; }
+.admin-brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; background: var(--accent); color: #12320b; font-size: 1rem; font-weight: 900; }
+#user-tools { font-weight: 600; }
+.view-site-link { display: inline-flex; align-items: center; margin-left: 16px; padding: 7px 11px; border: 1px solid #59707a; border-radius: 8px; color: white !important; font-size: .78rem; font-weight: 700; text-decoration: none; }
+.breadcrumbs { padding: 12px 28px; }
+#content { padding: 30px; }
+#content-main { max-width: 1180px; }
+#content h1 { margin-bottom: 23px; color: #12320b; font-size: 1.8rem; letter-spacing: -.025em; }
+.module { overflow: hidden; border: 1px solid var(--border-color); border-radius: 13px; background: white; box-shadow: 0 8px 24px rgba(16,43,59,.055); }
+.module h2, .module caption, .inline-group h2 { padding: 12px 15px; background: #255d00; }
+.dashboard .module table th, .dashboard .module table td { padding: 13px 15px; }
+.dashboard .module table tr:not(:last-child) td, .dashboard .module table tr:not(:last-child) th { border-bottom: 1px solid var(--hairline-color); }
+#changelist .actions, #changelist-filter, #toolbar, .submit-row { border: 1px solid var(--border-color); border-radius: 11px; background: white; }
+#toolbar { padding: 12px; }
+#toolbar form input[type="text"] { min-height: 38px; border-radius: 8px; }
+#changelist-filter { overflow: hidden; }
+#changelist-filter h2 { padding: 13px 15px; background: #255d00; }
+#changelist-filter h3, #changelist-filter ul { padding-inline: 15px; }
+#changelist .results { border: 1px solid var(--border-color); border-radius: 11px; background: white; overflow-x: auto; }
+#result_list thead th { background: #eaf0ed; }
+#result_list tbody tr:hover { background: #f2f7f4; }
+input, textarea, select, .vTextField { padding: 9px 11px; border-color: #bcc9c3; border-radius: 8px; }
+input:focus, textarea:focus, select:focus { border-color: #459b25; outline: 3px solid rgba(69,155,37,.14); }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { padding: 9px 14px; border-radius: 8px; font-weight: 700; }
+.object-tools a { border-radius: 8px; background: #338100; }
+.object-tools a:focus, .object-tools a:hover { background: #459b25; }
+.submit-row { padding: 13px; }
+.aligned label { color: #42525a; font-weight: 650; }
+.admin-pill { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: .73rem; font-weight: 800; white-space: nowrap; }
+.admin-pill-available, .admin-pill-approved, .admin-pill-completed { background: #dceee7; color: #185541; }
+.admin-pill-in_use, .admin-pill-pending { background: #fce8bd; color: #8a4c08; }
+.admin-pill-maintenance, .admin-pill-rejected { background: #f8dedc; color: #9b332f; }
+fieldset.module { padding: 18px; }
+fieldset.module h2 { margin: -18px -18px 18px; }
+
+@media (max-width: 767px) {
+    #header { padding: 12px 18px; }
+    #content { padding: 22px 16px; }
+    .breadcrumbs { padding-inline: 18px; }
+    .view-site-link { display: none; }
+}

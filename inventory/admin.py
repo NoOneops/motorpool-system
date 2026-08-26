@@ -21,15 +21,17 @@ class InventoryItemAdmin(admin.ModelAdmin):
     )
     
     def status(self, obj):
-        """Display stock status with color"""
-        status = obj.status
-        if status == 'Out of Stock':
-            color = 'red'
-        elif status == 'Low Stock':
-            color = 'orange'
-        else:
-            color = 'green'
-        return format_html('<span style="color: {}; font-weight: bold;">{}</span>', color, status)
+        """Display stock status as a consistent admin badge."""
+        css_class = {
+            'Out of Stock': 'rejected',
+            'Low Stock': 'pending',
+            'In Stock': 'approved',
+        }[obj.status]
+        return format_html(
+            '<span class="admin-pill admin-pill-{}">{}</span>',
+            css_class,
+            obj.status,
+        )
 
 @admin.register(InventoryUsage)
 class InventoryUsageAdmin(admin.ModelAdmin):

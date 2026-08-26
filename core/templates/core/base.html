@@ -1,0 +1,68 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#338100">
+    <title>{% block title %}DEBESMSCAT Motorpool{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'core/app.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <div class="shell nav-shell">
+            <a class="brand" href="{% url 'homepage' %}" aria-label="DEBESMSCAT Motorpool home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 16h14l-1.2-5.1A2.5 2.5 0 0 0 15.4 9H8.6a2.5 2.5 0 0 0-2.4 1.9L5 16Zm2.1-5.6h9.8l.7 3.1H6.4l.7-3.1ZM6.5 20A1.5 1.5 0 1 0 6.5 17a1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM4 15.5V21h2v-1h12v1h2v-5.5l-1.5-6.1A3.5 3.5 0 0 0 15.1 7H8.9a3.5 3.5 0 0 0-3.4 2.4L4 15.5Z"/></svg>
+                </span>
+                <span><strong>DEBESMSCAT</strong><small>Motorpool Services</small></span>
+            </a>
+            <nav class="main-nav" aria-label="Main navigation">
+                <a href="{% url 'homepage' %}"{% if request.resolver_match.url_name == 'homepage' %} aria-current="page"{% endif %}>Fleet</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'my_requests' %}"{% if request.resolver_match.url_name == 'my_requests' %} aria-current="page"{% endif %}>My requests</a>
+                    {% if user.is_staff %}
+                        <a href="{% url 'staff_requests' %}"{% if request.resolver_match.url_name == 'staff_requests' %} aria-current="page"{% endif %}>Approvals</a>
+                        <a href="{% url 'admin_reports' %}"{% if request.resolver_match.url_name == 'admin_reports' %} aria-current="page"{% endif %}>Reports</a>
+                        <a href="{% url 'admin:index' %}">Admin Panel</a>
+                    {% endif %}
+                {% endif %}
+            </nav>
+            <div class="account-nav">
+                {% if user.is_authenticated %}
+                    <span class="user-chip" title="Signed in as {{ user.username }}">{{ user.username|first|upper }}</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="button button-quiet button-small" type="submit">Sign out</button>
+                    </form>
+                {% else %}
+                    <a class="button button-quiet button-small" href="{% url 'login' %}">Sign in</a>
+                    <a class="button button-small" href="{% url 'register' %}">Create account</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="shell message-stack" aria-live="polite">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main id="main-content" class="site-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <span>DEBESMSCAT Motorpool Management System</span>
+            <span>Safe trips. Accountable service.</span>
+        </div>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

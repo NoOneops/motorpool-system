@@ -1,94 +1,35 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Register - DEBESMSCAT Motorpool</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #f5f5f5;
-        }
-        .container {
-            max-width: 480px;
-            margin: 60px auto;
-            background-color: white;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: bold;
-        }
-        input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            background-color: #338100;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .errorlist {
-            color: #c0392b;
-            margin-bottom: 10px;
-            padding-left: 18px;
-        }
-        .help-text {
-            font-size: 12px;
-            color: #7f8c8d;
-            margin-top: 4px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h2>Create an Account</h2>
-        <p>Your account will need admin approval before you can log in.</p>
-        <form method="post">
-            {% csrf_token %}
-            {{ form.non_field_errors }}
+{% extends 'core/base.html' %}
 
-            <div class="form-group">
-                <label for="id_username">Username</label>
-                {{ form.username }}
-                {{ form.username.errors }}
+{% block title %}Create account | DEBESMSCAT Motorpool{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <section class="auth-aside">
+        <div class="auth-aside-content">
+            <p class="eyebrow">Request access</p>
+            <h1>Join the digital motorpool workflow.</h1>
+            <p>New accounts are reviewed by an administrator before sign-in is enabled. This keeps vehicle requests tied to verified personnel.</p>
+        </div>
+    </section>
+    <section class="auth-main">
+        <div class="auth-card">
+            <p class="eyebrow">New account</p>
+            <h2>Create an account</h2>
+            <p class="muted">Complete the form below. We’ll let you sign in after an administrator approves your account.</p>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <div class="form-group"><label for="id_username">Username</label>{{ form.username }}{{ form.username.errors }}</div>
+                <div class="form-group"><label for="id_email">Email address</label>{{ form.email }}{{ form.email.errors }}</div>
+                <div class="form-group"><label for="id_password1">Password</label>{{ form.password1 }}{{ form.password1.errors }}<p class="help-text">Use at least 8 characters and avoid common or all-numeric passwords.</p></div>
+                <div class="form-group"><label for="id_password2">Confirm password</label>{{ form.password2 }}{{ form.password2.errors }}</div>
+                <button class="button" type="submit">Submit for approval</button>
+            </form>
+            <div class="auth-links">
+                <a href="{% url 'login' %}">Already registered? Sign in</a>
+                <a href="{% url 'homepage' %}">Return to fleet</a>
             </div>
-
-            <div class="form-group">
-                <label for="id_email">Email</label>
-                {{ form.email }}
-                {{ form.email.errors }}
-            </div>
-
-            <div class="form-group">
-                <label for="id_password1">Password</label>
-                {{ form.password1 }}
-                {{ form.password1.errors }}
-                <div class="help-text">At least 8 characters. Not all numbers, not too common.</div>
-            </div>
-
-            <div class="form-group">
-                <label for="id_password2">Confirm Password</label>
-                {{ form.password2 }}
-                {{ form.password2.errors }}
-            </div>
-
-            <button type="submit">Create Account</button>
-        </form>
-        <p style="margin-top: 15px;"><a href="/login/">Already have an account? Log in</a></p>
-    </div>
-</body>
-</html>
+        </div>
+    </section>
+</div>
+{% endblock %}

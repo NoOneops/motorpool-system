@@ -1,111 +1,38 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Staff Requests - DEBESMSCAT Motorpool</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }
-        .container { max-width: 1100px; margin: 0 auto; }
-        .nav { background-color: white; padding: 15px; margin-bottom: 20px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .nav a { margin-right: 20px; text-decoration: none; color: #338100; font-weight: bold; }
-        .panel { background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 12px; border-bottom: 1px solid #ececec; text-align: left; }
-        th { background-color: #f8f8f8; }
-        .actions form { display: inline-block; margin-right: 8px; }
-        .btn { background-color: #338100; color: white; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; }
-        .btn-danger { background-color: #c0392b; }
-        .status-badge { display: inline-block; padding: 4px 10px; border-radius: 3px; color: white; font-size: 12px; }
-        .status-pending { background-color: #f39c12; }
-        .status-approved { background-color: #2ecc71; }
-        .status-rejected { background-color: #e74c3c; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="nav">
-            <a href="/">Home</a>
-            <a href="/my-requests/">My Requests</a>
-            {% if user.is_staff %}
-                <a href="/reports/">Reports</a>
-            {% endif %}
-            <form method="post" action="{% url 'logout' %}" style="display:inline; margin:0;">
-                {% csrf_token %}
-                <button type="submit" style="background:none; border:none; padding:0; margin:0; font:inherit; font-weight:bold; color:#338100; text-decoration:underline; cursor:pointer;">Logout</button>
-            </form>
-        </div>
+{% extends 'core/base.html' %}
 
-        {% if messages %}
-            {% for message in messages %}
-                <div style="padding: 12px; margin-bottom: 15px; border-radius: 4px; background-color: #d5f4e6; color: #27ae60;">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
+{% block title %}Request approvals | DEBESMSCAT Motorpool{% endblock %}
 
-        <div class="panel">
-            <h2>Pending Requests</h2>
-            {% if pending_requests %}
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Requester</th>
-                            <th>Vehicle</th>
-                            <th>Schedule</th>
-                            <th>Purpose</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for request in pending_requests %}
-                            <tr>
-                                <td>{{ request.requester.username }}</td>
-                                <td>{{ request.vehicle.plate_number }}</td>
-                                <td>{{ request.date_needed }} {{ request.time_needed }}</td>
-                                <td>{{ request.purpose }}</td>
-                                <td class="actions">
-                                    <form method="post" action="{% url 'update_request_status' request.id 'approve' %}">
-                                        {% csrf_token %}
-                                        <button class="btn" type="submit">Approve</button>
-                                    </form>
-                                    <form method="post" action="{% url 'update_request_status' request.id 'reject' %}">
-                                        {% csrf_token %}
-                                        <button class="btn btn-danger" type="submit">Reject</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p>No pending requests.</p>
-            {% endif %}
-        </div>
-
-        <div class="panel">
-            <h2>Recent Decisions</h2>
-            {% if recent_requests %}
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Requester</th>
-                            <th>Vehicle</th>
-                            <th>Status</th>
-                            <th>Decision By</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for request in recent_requests %}
-                            <tr>
-                                <td>{{ request.requester.username }}</td>
-                                <td>{{ request.vehicle.plate_number }}</td>
-                                <td><span class="status-badge status-{{ request.status }}">{{ request.get_status_display }}</span></td>
-                                <td>{{ request.approved_by.username|default:'-' }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p>No recent decisions.</p>
-            {% endif %}
-        </div>
+{% block content %}
+<section class="page-section"><div class="shell">
+    <div class="page-heading">
+        <div><p class="eyebrow">Staff workspace</p><h1>Request approvals</h1><p class="lead">Review pending vehicle requests, then approve or reject each submission.</p></div>
+        <span class="badge status-pending">{{ pending_requests|length }} pending</span>
     </div>
-</body>
-</html>
+    <section class="card table-card">
+        <div class="card-header"><div><h2>Pending requests</h2><p class="muted">Ordered by requested departure.</p></div></div>
+        {% if pending_requests %}
+            <div class="table-scroll"><table>
+                <thead><tr><th>Requester</th><th>Vehicle</th><th>Schedule</th><th>Purpose</th><th>Decision</th></tr></thead>
+                <tbody>{% for request in pending_requests %}<tr>
+                    <td><span class="table-primary">{{ request.requester.get_full_name|default:request.requester.username }}</span><div class="meta">@{{ request.requester.username }}</div></td>
+                    <td><a class="table-primary" href="{% url 'vehicle_detail' request.vehicle.id %}">{{ request.vehicle.plate_number }}</a><div class="meta">{{ request.vehicle.brand }} {{ request.vehicle.model }}</div></td>
+                    <td><span class="table-primary">{{ request.date_needed|date:"M j, Y" }}</span><div class="meta">{{ request.time_needed|time:"g:i A" }} – {{ request.expected_return_date|date:"M j" }}, {{ request.expected_return_time|time:"g:i A" }}</div></td>
+                    <td>{{ request.purpose|truncatewords:14 }}</td>
+                    <td><div class="table-actions"><form method="post" action="{% url 'update_request_status' request.id 'approve' %}">{% csrf_token %}<button class="button button-small" type="submit">Approve</button></form><form method="post" action="{% url 'update_request_status' request.id 'reject' %}">{% csrf_token %}<button class="button button-danger button-small" type="submit">Reject</button></form></div></td>
+                </tr>{% endfor %}</tbody>
+            </table></div>
+        {% else %}
+            <div class="empty-state"><div class="empty-icon">✓</div><h3>Approval queue is clear</h3><p class="muted">New borrowing requests will appear here.</p></div>
+        {% endif %}
+    </section>
+    <section class="card table-card panel" style="margin-top: 22px;">
+        <div class="panel-heading"><div><h2>Recent decisions</h2><p class="muted">The latest approved, rejected, and completed requests.</p></div></div>
+        {% if recent_requests %}
+            <div class="table-scroll"><table>
+                <thead><tr><th>Requester</th><th>Vehicle</th><th>Status</th><th>Decision by</th></tr></thead>
+                <tbody>{% for request in recent_requests %}<tr><td class="table-primary">{{ request.requester.username }}</td><td>{{ request.vehicle.plate_number }}</td><td><span class="badge status-{{ request.status }}">{{ request.get_status_display }}</span></td><td>{{ request.approved_by.username|default:'—' }}</td></tr>{% endfor %}</tbody>
+            </table></div>
+        {% else %}<p class="muted">No recent decisions.</p>{% endif %}
+    </section>
+</div></section>
+{% endblock %}
